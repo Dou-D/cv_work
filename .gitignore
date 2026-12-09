@@ -1,0 +1,7 @@
+# Downloaded dataset and reproducible full-size batch outputs
+/LOL-v1/
+/light_enhancement/outputs/enhanced/
+
+# Python bytecode
+__pycache__/
+*.py[cod]
