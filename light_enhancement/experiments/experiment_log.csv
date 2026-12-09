@@ -1,0 +1,11 @@
+﻿case,sample,status,result,evidence
+Gamma 数值,0.25 / LOL 1,通过,γ=0.5 得 0.5；γ=1 全图逐像素一致,
+CLAHE 通道,1,通过,clipLimit=3.0；8×8；L 与 OpenCV 相同，a、b 均逐像素一致,
+Retinex 均匀灰图,0.35 均匀灰图,通过,三个候选尺度均输出有限值并保留原亮度,
+相同输入与参考,1,通过,基线 SSIM=1，PSNR=+∞,
+界面公开配对、固定配置重算,1,通过,"四行同参考，三指标与正式结果误差小于 0.00005；{'gamma': 0.5, 'clahe': 3.0, 'retinex': 80}",outputs/results.csv
+汇总复核,LOL 全部测试样本,通过,四种方法 SSIM 均值复算相符，Gamma=0.560689537，共同数 15,outputs/summary_LOL.csv
+无参考单图与滑块,LOL 1 临时标记为逆光（功能替代样例）,通过,Gamma 0.5→0.8，PNG 改变，NIQE 7.22861→6.83920，PSNR/SSIM 显示不适用,
+批量、重名、损坏文件与筛选,U001、U002、U003,通过,Gamma=0.8；两张同名输入编号独立；损坏图保留四行失败；单图和批量 NIQE 一致；逆光筛选返回四行、四张 PNG,experiments/acceptance/backlight.csv、backlight.zip、mixed_batch.csv
+配对上传与本地目录,程序生成测试图 low/reference,通过,参考未确认时仅计 NIQE；确认后每行三项均有效；目录读取两张图产生八行,examples/、experiments/acceptance/synthetic_pair.csv
+自摄逆光原图、五场景观察与复核,phone,待补数据,尚未提供手机原图；公开替代样例仅验证界面操作,

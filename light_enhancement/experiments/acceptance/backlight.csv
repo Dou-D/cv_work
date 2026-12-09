@@ -1,0 +1,5 @@
+﻿dataset,sample_id,filename,scene,split,reference_path,original_width,original_height,width,height,method,parameters,psnr,ssim,niqe,runtime_ms,brightness,contrast,output_path,status,reason
+upload,U001,demo.png,backlight,demo,,600.0,400.0,600.0,400.0,original,{},,,6.436827257209561,0.0007999769877642393,0.09662086516618729,0.0913517102599144,upload/U001/original.png,no_reference,PSNR/SSIM：无参考图
+upload,U001,demo.png,backlight,demo,,600.0,400.0,600.0,400.0,gamma,"{""gamma"": 0.8}",,,6.839197554783269,5.519900005310774,0.14319267868995667,0.11246883124113083,upload/U001/gamma.png,no_reference,PSNR/SSIM：无参考图
+upload,U001,demo.png,backlight,demo,,600.0,400.0,600.0,400.0,clahe,"{""clipLimit"": 3.0, ""tileGridSize"": [8, 8]}",,,7.411753223978273,6.379099999321625,0.1817299872636795,0.12883985042572021,upload/U001/clahe.png,no_reference,PSNR/SSIM：无参考图
+upload,U001,demo.png,backlight,demo,,600.0,400.0,600.0,400.0,retinex,"{""sigma"": 80, ""channel"": ""Y"", ""percentiles"": [1, 99], ""epsilon"": 1e-06}",,,7.700537519009619,32.15860002092086,0.6326517462730408,0.17818932235240936,upload/U001/retinex.png,no_reference,PSNR/SSIM：无参考图
