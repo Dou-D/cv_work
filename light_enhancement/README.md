@@ -80,3 +80,4 @@ python -m evaluation.acceptance
 | 正式实验 | [逐图表](outputs/results.csv)、[LOL 汇总](outputs/summary_LOL.csv)、[手机分场景统计](outputs/summary_phone.csv)、[局部图](outputs/figures/) |
 | 系统验收 | [实验记录](experiments/experiment_log.csv)、[筛选导出样例](experiments/acceptance/) |
 | 报告 | [项目实施报告](report/项目实施报告.md) |
+| 答辩 | [答辩 PPT](report/答辩.pptx)，演讲者备注含两位成员的讲稿与资料来源 |
