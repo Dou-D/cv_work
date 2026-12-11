@@ -18,9 +18,9 @@
 | 功能 | 推荐工具 |
 |---|---|
 | 开发语言 | Python |
-| 图像读取和处理 | OpenCV |
+| 图像读取和处理 | Pillow、OpenCV |
 | 数值计算 | NumPy |
-| Gamma 和 CLAHE | OpenCV |
+| Gamma 和 CLAHE | NumPy、OpenCV |
 | Retinex | NumPy、OpenCV |
 | PSNR 和 SSIM | scikit-image |
 | NIQE | pyiqa |
@@ -40,73 +40,31 @@ Python + OpenCV + NumPy + scikit-image + pyiqa + Streamlit
 ## 3. 项目目录
 
 ```text
-light_enhancement/
-├── app.py
-├── requirements.txt
-├── README.md
-├── data/
-│   ├── raw/
-│   │   ├── indoor/
-│   │   ├── outdoor/
-│   │   ├── backlight/
-│   │   ├── shadow/
-│   │   └── night/
-│   ├── public/             # 公开数据集，保留发布方的样本编号和划分
-│   ├── reference/          # 可选的自摄配对参考图
-│   ├── processed/
-│   └── metadata.csv
-├── algorithms/
-│   ├── gamma.py
-│   ├── clahe.py
-│   └── retinex.py
-├── evaluation/
-│   ├── metrics.py
-│   └── batch_evaluate.py
-├── outputs/
-│   ├── enhanced/
-│   ├── figures/
-│   └── results.csv
-├── experiments/
-│   └── experiment_log.csv
-└── report/
+计算机视觉课程实践作业/
+├── 自建数据/                 # 独立数据包
+├── LOL-v1/                  # 官方 our485、eval15
+└── light_enhancement/
+    ├── app.py
+    ├── dataset.py
+    ├── pipeline.py
+    ├── requirements.txt
+    ├── README.md
+    ├── data/                # raw、phone、metadata、复核表和映射
+    ├── algorithms/          # Gamma、CLAHE、Retinex、自适应 Gamma
+    ├── evaluation/          # 数据复核、评分、实验、制图和验收
+    ├── examples/            # 配对样例、五类手机图
+    ├── outputs/             # 逐图明细、分组统计、案例和全量增强缓存
+    ├── experiments/         # 参数、调参和验收记录
+    └── report/
 ```
 
 ## 4. 环境配置
 
-### 4.1 创建虚拟环境
+使用 Python 3.11，按[使用说明](light_enhancement/README.md)安装锁定的依赖与匹配的 PyTorch。在 light_enhancement 目录运行以下命令。
 
 ```powershell
-python -m venv .venv
-.\.venv\Scripts\activate
-```
-
-### 4.2 安装依赖
-
-创建 `requirements.txt`：
-
-```text
-opencv-python
-numpy
-pandas
-scikit-image
-streamlit
-matplotlib
-Pillow
-torch
-torchvision
-pyiqa
-```
-
-执行安装：
-
-```powershell
-pip install -r requirements.txt
-```
-
-### 4.3 启动系统
-
-```powershell
-streamlit run app.py
+conda activate cv-enhance
+python -m streamlit run app.py
 ```
 
 ## 5. 手机数据采集方案
@@ -385,17 +343,13 @@ print("当前设备：", device)
 
 ## 15. 最终交付清单
 
-- [ ] Python 源代码
-- [ ] Streamlit 可运行系统
-- [ ] 手机采集数据、公开数据获取方式、可复测的配对和无参考测试样例
-- [ ] `metadata.csv`
-- [ ] 数据划分说明
-- [ ] 三种算法实现
-- [ ] 增强结果图
-- [ ] PSNR、SSIM、NIQE 结果
-- [ ] 实验记录、固定参数和第 12 节验收结果
-- [ ] 逐图结果 CSV、公开测试汇总表和自建测试分场景汇总表
-- [ ] 答辩 PPT
-- [ ] 项目实施报告
-- [ ] 使用说明
-- [ ] 公开数据集、开源代码、参考文献及相应授权说明
+- [x] Python 源代码、Streamlit 系统、依赖清单与使用说明
+- [x] 手机照片独立数据包、公开数据获取方式、配对与无参考测试样例
+- [x] 数据划分说明、复核记录、原图映射和 `metadata.csv`
+- [x] 三种固定算法和独立自适应 Gamma 对照
+- [x] 逐图与分组统计、六组统计图、公开样例和每类两组手机局部对照
+- [x] 实验记录、固定参数与系统验收结果
+- [x] 项目实施报告、公开数据集与开源代码出处及授权说明
+- [ ] 答辩 PPT 定稿（项目收尾时制作）
+
+课程实践交付分为《系统与实验报告.zip》和《自建数据.zip》，按[使用说明](light_enhancement/README.md)解压和复测。
