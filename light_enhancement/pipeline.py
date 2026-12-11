@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 from PIL import Image
 
-from algorithms import METHODS, enhance, parameters, uint8
+from algorithms import METHODS, adaptive_parameters, enhance, parameters, uint8
 from dataset import DATA, ROOT, read_image
 from evaluation.metrics import score
 
@@ -51,16 +51,24 @@ def evaluate(sample, config, *, source=None, reference=None, aligned=True, metho
     for method in methods:
         value = config.get(method)
         row = dict(base, method=method, parameters=json.dumps(parameters(method, value)), psnr=None, ssim=None,
-                   niqe=None, runtime_ms=None, brightness=None, contrast=None, output_path="", status="failed", reason=error)
+                   niqe=None, runtime_ms=None, brightness=None, contrast=None, highlight_fraction=None,
+                   output_path="", status="failed", reason=error)
         rows.append(row)
         if error:
             continue
         try:
             start = perf_counter()
-            result = enhance(image, method, value)
+            if method == "adaptive_gamma":
+                params = adaptive_parameters(image)
+                result = enhance(image, "gamma", params["gamma"])
+            else:
+                result = enhance(image, method, value)
             row["runtime_ms"] = (perf_counter() - start) * 1000
+            if method == "adaptive_gamma":
+                row["parameters"] = json.dumps(params)
             luminance = cv2.cvtColor(result, cv2.COLOR_RGB2GRAY)
-            row.update(brightness=float(luminance.mean()), contrast=float(luminance.std()))
+            row.update(brightness=float(luminance.mean()), contrast=float(luminance.std()),
+                       highlight_fraction=float((luminance >= 0.98).mean()))
         except Exception as exc:
             row["reason"] = f"增强失败：{exc}"
             continue
@@ -103,14 +111,15 @@ def export_zip(table, images):
     return stream.getvalue()
 
 
-def summarize(frame):
+def summarize(frame, methods=METHODS, metrics=METRICS):
     records = []
-    for metric in METRICS:
-        wide = frame.pivot(index="sample_id", columns="method", values=metric).reindex(columns=METHODS)
+    for metric in metrics:
+        wide = frame.pivot(index="sample_id", columns="method", values=metric).reindex(columns=methods)
         common = wide.dropna()
-        for method in METHODS:
-            delta = common[method] - common.original
-            delta = delta.mask(common[method].eq(common.original), 0)
+        baseline = common[methods[0]]
+        for method in methods:
+            delta = common[method] - baseline
+            delta = delta.mask(common[method].eq(baseline), 0)
             records.append(dict(metric=metric, method=method, n_total=len(wide), n_valid=int(wide[method].notna().sum()),
                                 n_common=len(common), mean=common[method].mean(), delta=delta.mean()))
     return pd.DataFrame(records)

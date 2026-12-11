@@ -7,8 +7,8 @@ import numpy as np
 import pandas as pd
 from PIL import Image, ImageDraw
 
-from algorithms import CANDIDATES, METHODS, enhance
-from dataset import DATA, EXPERIMENTS, OUTPUT, SCENES, build_manifest, read_image, read_manifest
+from algorithms import CANDIDATES, enhance
+from dataset import DATA, EXPERIMENTS, OUTPUT, ROOT, SCENES, build_manifest, read_image, read_manifest
 from evaluation.metrics import score
 from pipeline import evaluate, summarize
 
@@ -58,10 +58,9 @@ def fixed():
     return json.loads((EXPERIMENTS / "fixed_config.json").read_text(encoding="utf-8"))["parameters"]
 
 
-def case_figure(group, destination):
-    # Same central crop for each method. Upper row locates the crop in the full frame.
+def case_figure(group, destination, center=(0.5, 0.5)):
+    # Use the same crop for all methods and mark it on the full frame.
     images = {}
-    from dataset import ROOT
     for row in group.itertuples():
         if not row.output_path:
             return
@@ -69,15 +68,15 @@ def case_figure(group, destination):
             images[row.method] = im.convert("RGB")
     w, h = images["original"].size
     side = max(1, min(w, h) // 3)
-    x, y = (w-side)//2, (h-side)//2
+    x = max(0, min(w - side, int(w * center[0] - side / 2)))
+    y = max(0, min(h - side, int(h * center[1] - side / 2)))
     tile = 244
     height = max(1, round(tile * h / w))
     # Bound portrait previews while preserving aspect ratio.
     height = min(300, height)
-    canvas = Image.new("RGB", (tile*4, height+tile+36), "white")
+    canvas = Image.new("RGB", (tile*len(images), height+tile+36), "white")
     draw = ImageDraw.Draw(canvas)
-    for i, method in enumerate(METHODS):
-        img = images[method]
+    for i, (method, img) in enumerate(images.items()):
         marked = img.copy()
         ImageDraw.Draw(marked).rectangle((x,y,x+side-1,y+side-1), outline="#f69b32", width=2)
         marked.thumbnail((tile, height))
@@ -105,8 +104,6 @@ def run(manifest):
         subset = phone[phone.scene == scene]
         stats = summarize(subset)
         groups.append(stats.assign(scene=scene))
-        for sid in subset.sample_id.unique()[:2]:
-            case_figure(subset[subset.sample_id == sid], OUTPUT / "figures" / f"phone_{sid}.png")
     pd.concat(groups).to_csv(OUTPUT / "summary_phone.csv", index=False)
     for sid in public.sample_id.unique():
         case_figure(public[public.sample_id == sid], OUTPUT / "figures" / f"LOL_{sid}.png")

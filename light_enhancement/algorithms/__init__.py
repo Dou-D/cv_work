@@ -2,6 +2,7 @@ import cv2
 import numpy as np
 
 METHODS = ("original", "gamma", "clahe", "retinex")
+ADAPTIVE_TARGET = 0.45
 CANDIDATES = {"gamma": [0.5, 0.8, 1.2, 1.5], "clahe": [1.5, 2.0, 3.0], "retinex": [15, 30, 80]}
 
 
@@ -15,10 +16,19 @@ def clahe_lab(lab, clip_limit):
     return cv2.merge((light, a, b))
 
 
+def adaptive_parameters(image):
+    mean = float(cv2.cvtColor(image, cv2.COLOR_RGB2GRAY).mean())
+    bounded = np.clip(mean, 1e-6, 1 - 1e-6)
+    gamma = float(np.clip(np.log(ADAPTIVE_TARGET) / np.log(bounded), 0.5, 1.0))
+    return {"mean": mean, "target": ADAPTIVE_TARGET, "gamma": gamma}
+
+
 def enhance(image, method, value=None):
     if method == "original":
         return image
-    if method == "gamma":
+    if method == "adaptive_gamma":
+        value = adaptive_parameters(image)["gamma"]
+    if method in ("gamma", "adaptive_gamma"):
         return np.power(image, np.float32(value))
     if method == "clahe":
         lab = cv2.cvtColor(uint8(image), cv2.COLOR_RGB2LAB)

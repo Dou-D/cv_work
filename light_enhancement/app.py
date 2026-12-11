@@ -1,3 +1,4 @@
+import json
 import math
 from pathlib import Path
 
@@ -9,14 +10,19 @@ from dataset import DATA, EXTENSIONS, ROOT, SCENES, read_manifest
 from evaluation.batch_evaluate import fixed
 from pipeline import evaluate, export_zip
 
-NAMES = {"original": "原图", "gamma": "Gamma", "clahe": "CLAHE", "retinex": "Retinex"}
+NAMES = {"original": "原图", "gamma": "Gamma", "clahe": "CLAHE", "retinex": "Retinex", "adaptive_gamma": "自适应 Gamma"}
 SCENE_NAMES = {"": "未标注", "indoor": "室内", "outdoor": "室外", "backlight": "逆光", "shadow": "局部阴影", "night": "夜间"}
+FOLDER_SCENES = {scene: scene for scene in SCENES}
+FOLDER_SCENES.update({SCENE_NAMES[scene]: scene for scene in SCENES})
+FOLDER_SCENES.update({"室内正常光照": "indoor", "室外正常光照": "outdoor", "夜间低照度": "night", "阴影": "shadow"})
 st.set_page_config(page_title="图像增强与质量评价", layout="wide")
 st.title("图像增强与质量评价")
-mode = st.radio("输入来源", ["实验清单", "上传图片", "本地目录"], horizontal=True)
+manifest = read_manifest()
+public_files = manifest.query("dataset == 'LOL' and split == 'test'").filename
+public_ready = not public_files.empty and (DATA / public_files.iloc[0]).is_file()
+mode = st.radio("输入来源", ["实验清单", "上传图片", "本地目录"], index=0 if public_ready else 2, horizontal=True)
 jobs = []
 if mode == "实验清单":
-    manifest = read_manifest()
     ds = st.selectbox("数据集", manifest.dataset.unique())
     subset = manifest[(manifest.dataset == ds) & (manifest.split == "test")]
     scenes = st.multiselect("主场景", list(subset.scene.unique()), default=list(subset.scene.unique()),
@@ -36,7 +42,8 @@ elif mode == "上传图片":
                       reference_path=ref.name if ref else "")
         jobs.append((sample, dict(source=file.getvalue(), reference=ref.getvalue() if ref else None, aligned=aligned)))
 else:
-    location = st.text_input("输入目录", placeholder="例如 D:/photos")
+    location = st.text_input("输入目录", value="" if public_ready else str(ROOT / "examples" / "phone"),
+                             placeholder="例如 D:/photos")
     fallback = st.selectbox("默认主场景", ["", *SCENES], format_func=SCENE_NAMES.get)
     if location:
         folder = Path(location).expanduser()
@@ -44,7 +51,8 @@ else:
             paths = sorted(p for p in folder.rglob("*") if p.is_file() and p.suffix.lower() in EXTENSIONS)
             for i, path in enumerate(paths, 1):
                 rel = path.relative_to(folder)
-                scene = next((part for part in rel.parts[:-1] if part in SCENES), fallback)
+                folders = (part.lower() for part in reversed(rel.parts[:-1]))
+                scene = next((FOLDER_SCENES[part] for part in folders if part in FOLDER_SCENES), fallback)
                 sample = dict(dataset="directory", sample_id=f"D{i:04d}", filename=rel.as_posix(), scene=scene, split="demo")
                 jobs.append((sample, dict(source=path)))
             st.caption(f"找到 {len(jobs)} 张图片。目录模式按子目录名识别主场景。")
@@ -54,7 +62,7 @@ else:
 cfg = fixed()
 with st.sidebar:
     st.header("算法设置")
-    methods = st.multiselect("增强方法", list(METHODS[1:]), default=list(METHODS[1:]), format_func=NAMES.get)
+    methods = st.multiselect("增强方法", [*METHODS[1:], "adaptive_gamma"], default=list(METHODS[1:]), format_func=NAMES.get)
     cfg["gamma"] = st.slider("Gamma 指数", 0.5, 1.5, float(cfg["gamma"]), 0.05)
     cfg["clahe"] = st.slider("CLAHE 裁剪阈值", 1.5, 3.0, float(cfg["clahe"]), 0.1)
     cfg["retinex"] = st.slider("Retinex 尺度（像素）", 15, 80, int(cfg["retinex"]))
@@ -88,7 +96,11 @@ if "last_run" in st.session_state:
                 st.subheader(NAMES[row.method])
                 if row.output_path in images:
                     st.image(images[row.output_path], width="stretch")
-                st.caption(row.parameters)
+                if row.method == "adaptive_gamma" and row.output_path:
+                    params = json.loads(row.parameters)
+                    st.caption(f"输入均值 {params['mean']:.4f}　目标 {params['target']}　γ {params['gamma']:.4f}")
+                else:
+                    st.caption(row.parameters)
                 st.write(f"PSNR　{number(row.psnr)}　|　SSIM　{number(row.ssim)}")
                 st.write(f"NIQE　{number(row.niqe)}")
                 st.caption(f"亮度 {number(row.brightness)}　对比度 {number(row.contrast)}　耗时 {number(row.runtime_ms, 2)} ms")
