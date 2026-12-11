@@ -28,7 +28,8 @@ def evaluate(sample, config, *, source=None, reference=None, aligned=True, metho
     ref_issue = ""
     target = None
     try:
-        image, original_size = read_image(source if source is not None else DATA / base["filename"])
+        rotation = sample.get("rotation_ccw", "")
+        image, original_size = read_image(source if source is not None else DATA / base["filename"], rotation)
         h, w = image.shape[:2]
         base.update(original_width=original_size[0], original_height=original_size[1], width=w, height=h)
     except Exception as exc:
@@ -40,7 +41,7 @@ def evaluate(sample, config, *, source=None, reference=None, aligned=True, metho
             elif reference is None and not base["reference_path"]:
                 ref_issue = "无参考图"
             else:
-                target, ref_size = read_image(reference if reference is not None else DATA / base["reference_path"])
+                target, ref_size = read_image(reference if reference is not None else DATA / base["reference_path"], rotation)
                 if original_size != ref_size:
                     target = None
                     ref_issue = "校正方向后原始尺寸不一致"

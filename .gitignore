@@ -1,5 +1,12 @@
 # Downloaded dataset and reproducible full-size batch outputs
 /LOL-v1/
+/LOL-v1.zip
+/分类结果.zip
+/自建数据/
+/交付/
+/light_enhancement/data/raw/
+/light_enhancement/data/processed/
+/light_enhancement/experiments/pairs_phone_*.jpg
 /light_enhancement/outputs/enhanced/
 
 # Python bytecode

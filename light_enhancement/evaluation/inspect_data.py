@@ -23,7 +23,7 @@ def main():
                 if not path:
                     continue
                 try:
-                    image, orig = read_image(DATA / path)
+                    image, orig = read_image(DATA / path, row.rotation_ccw)
                     if i == 0:
                         record.update(original_width=orig[0], original_height=orig[1], width=image.shape[1],
                                       height=image.shape[0], sha256=hashlib.sha256((DATA / path).read_bytes()).hexdigest(),
@@ -32,7 +32,7 @@ def main():
                     else:
                         record["reference_status"] = "尺寸一致" if orig == (record.get("original_width"), record.get("original_height")) else "复核尺寸"
                     preview = Image.fromarray(uint8(image))
-                    if i == 0:
+                    if i == 0 and dataset == "LOL":
                         preview = ImageOps.autocontrast(preview)
                     preview.thumbnail((120, 80))
                     cell.paste(preview, (i*121, 0))

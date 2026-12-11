@@ -16,16 +16,18 @@ EXPERIMENTS = ROOT / "experiments"
 OUTPUT = ROOT / "outputs"
 SCENES = ("indoor", "outdoor", "backlight", "shadow", "night")
 EXTENSIONS = {".png", ".jpg", ".jpeg"}
-FIELDS = "dataset sample_id filename reference_path scene location lighting phone group_id split".split()
+FIELDS = "dataset sample_id filename reference_path scene location lighting phone group_id split rotation_ccw".split()
 
 
-def read_image(source):
+def read_image(source, rotation_ccw=0):
     if isinstance(source, bytes):
         source = io.BytesIO(source)
     with Image.open(source) as opened:
         if opened.format not in {"PNG", "JPEG"}:
             raise ValueError("仅支持 JPG、JPEG 和 PNG")
         rgb = np.asarray(ImageOps.exif_transpose(opened).convert("RGB"))
+    if rotation_ccw:
+        rgb = np.rot90(rgb, int(rotation_ccw) // 90)
     h, w = rgb.shape[:2]
     if max(w, h) > 1024:
         scale = 1024 / max(w, h)
@@ -60,6 +62,10 @@ def build_manifest():
         with phone_list.open("w", encoding="utf-8-sig", newline="") as file:
             csv.writer(file).writerow(FIELDS)
     phone = pd.read_csv(phone_list, dtype=str, keep_default_na=False)
+    if "rotation_ccw" not in phone:
+        phone["rotation_ccw"] = ""
+    if not phone.rotation_ccw.isin(["", "0", "90", "180", "270"]).all():
+        raise ValueError("rotation_ccw 应为 0、90、180 或 270")
     if set(FIELDS) - set(phone):
         raise ValueError("phone.csv 缺少字段，请按 metadata.csv 表头填写")
     if len(phone):
