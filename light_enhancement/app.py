@@ -10,7 +10,15 @@ from dataset import DATA, EXTENSIONS, ROOT, SCENES, read_manifest
 from evaluation.batch_evaluate import fixed
 from pipeline import evaluate, export_zip
 
-NAMES = {"original": "原图", "gamma": "Gamma", "clahe": "CLAHE", "retinex": "Retinex", "adaptive_gamma": "自适应 Gamma"}
+NAMES = {
+    "original": "原图",
+    "gamma": "Gamma",
+    "clahe": "CLAHE",
+    "retinex": "Retinex",
+    "adaptive_gamma": "自适应 Gamma",
+    "zero_dce": "Zero-DCE",
+    "retinexformer": "Retinexformer",
+}
 SCENE_NAMES = {"": "未标注", "indoor": "室内", "outdoor": "室外", "backlight": "逆光", "shadow": "局部阴影", "night": "夜间"}
 FOLDER_SCENES = {scene: scene for scene in SCENES}
 FOLDER_SCENES.update({SCENE_NAMES[scene]: scene for scene in SCENES})
@@ -62,10 +70,16 @@ else:
 cfg = fixed()
 with st.sidebar:
     st.header("算法设置")
-    methods = st.multiselect("增强方法", [*METHODS[1:], "adaptive_gamma"], default=list(METHODS[1:]), format_func=NAMES.get)
+    methods = st.multiselect(
+        "增强方法",
+        [*METHODS[1:], "adaptive_gamma", "zero_dce", "retinexformer"],
+        default=list(METHODS[1:]),
+        format_func=NAMES.get,
+    )
     cfg["gamma"] = st.slider("Gamma 指数", 0.5, 1.5, float(cfg["gamma"]), 0.05)
     cfg["clahe"] = st.slider("CLAHE 裁剪阈值", 1.5, 3.0, float(cfg["clahe"]), 0.1)
     cfg["retinex"] = st.slider("Retinex 尺度（像素）", 15, 80, int(cfg["retinex"]))
+    st.caption("深度模型首次运行时会加载本地官方预训练权重。")
 if st.button("执行增强与评价", disabled=not jobs, type="primary"):
     rows, blobs = [], {}
     with st.spinner("正在增强图像并计算指标"):

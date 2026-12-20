@@ -11,6 +11,7 @@ from PIL import Image
 
 from algorithms import METHODS, adaptive_parameters, enhance, parameters, uint8
 from dataset import DATA, ROOT, read_image
+from deep_models import deep_model_registry, deep_parameters, enhance_deep
 from evaluation.metrics import score
 
 METRICS = ("psnr", "ssim", "niqe")
@@ -61,11 +62,15 @@ def evaluate(sample, config, *, source=None, reference=None, aligned=True, metho
             if method == "adaptive_gamma":
                 params = adaptive_parameters(image)
                 result = enhance(image, "gamma", params["gamma"])
+            elif method in ("zero_dce", "retinexformer"):
+                result, runtime = enhance_deep(image, method)
             else:
                 result = enhance(image, method, value)
-            row["runtime_ms"] = (perf_counter() - start) * 1000
+            row["runtime_ms"] = runtime if method in ("zero_dce", "retinexformer") else (perf_counter() - start) * 1000
             if method == "adaptive_gamma":
                 row["parameters"] = json.dumps(params)
+            elif method in ("zero_dce", "retinexformer"):
+                row["parameters"] = json.dumps(deep_parameters(method), ensure_ascii=False)
             luminance = cv2.cvtColor(result, cv2.COLOR_RGB2GRAY)
             row.update(brightness=float(luminance.mean()), contrast=float(luminance.std()),
                        highlight_fraction=float((luminance >= 0.98).mean()))

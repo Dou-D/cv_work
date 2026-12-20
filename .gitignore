@@ -8,6 +8,16 @@
 /light_enhancement/data/processed/
 /light_enhancement/experiments/pairs_phone_*.jpg
 /light_enhancement/outputs/enhanced/
+/light_enhancement/outputs/enhanced_extended/
+/light_enhancement/models/*.pth
+/light_enhancement/models/**/*.pth
+/light_enhancement/outputs/results_extended.csv
+/light_enhancement/outputs/summary_extended_LOL.csv
+/light_enhancement/outputs/summary_extended_phone.csv
+/light_enhancement/outputs/deep_model_detail.csv
+/light_enhancement/outputs/deep_model_config.json
+/light_enhancement/outputs/deep_acceptance.json
+/light_enhancement/outputs/figures_extended/
 
 # Python bytecode
 __pycache__/
